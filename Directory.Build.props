@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <GameDir Condition="'$(GameDir)' == ''">$(SEVEN_DAYS_TO_DIE_DIR)</GameDir>
+    <GameManagedDir>$(GameDir)/7DaysToDie_Data/Managed</GameManagedDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == '' and Exists('$(GameDir)/BepInEx/core/0Harmony.dll')">$(GameDir)/BepInEx/core</HarmonyDir>
+    <HarmonyDir Condition="'$(HarmonyDir)' == ''">$(GameDir)/Mods/0_TFP_Harmony</HarmonyDir>
+  </PropertyGroup>
+</Project>

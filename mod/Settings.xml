@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- scope: Both, BackpackOnly, or ContainersAndVehiclesOnly. Restart after changes. -->
+<SlotGuard scope="Both" />

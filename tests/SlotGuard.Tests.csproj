@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride>$(GameManagedDir)</FrameworkPathOverride>
+    <EnableFrameworkPathOverride>true</EnableFrameworkPathOverride>
+    <AssemblyName>SlotGuard.Tests</AssemblyName>
+    <DefineConstants Condition="'$(GameApi)' == 'Legacy14'">$(DefineConstants);GAME_V14</DefineConstants>
+    <DefineConstants Condition="'$(GameApi)' == 'Modern'">$(DefineConstants);GAME_MODERN</DefineConstants>
+    <ProductionAssembly Condition="'$(ProductionAssembly)' == ''">$(MSBuildProjectDirectory)/../bin/Release/net48/SlotGuard.dll</ProductionAssembly>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="SlotGuard.Tests.runtimeconfig.json" CopyToOutputDirectory="PreserveNewest" TargetPath="SlotGuard.Tests.runtimeconfig.json" />
+    <Reference Include="SlotGuard" HintPath="$(ProductionAssembly)" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="netstandard" HintPath="$(GameManagedDir)/netstandard.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="0Harmony" HintPath="$(HarmonyDir)/0Harmony.dll" Private="false" ExternallyResolved="true" />
+  </ItemGroup>
+  <Target Name="ValidateTestApi" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameApi)' != 'Legacy14' and '$(GameApi)' != 'Legacy26' and '$(GameApi)' != 'Modern'" Text="Set GameApi to Legacy14, Legacy26 or Modern for the test installation; production uses automatic API detection." />
+  </Target>
+</Project>

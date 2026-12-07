@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xml>
+  <Name value="SlotGuard" />
+  <DisplayName value="SlotGuard" />
+  <Description value="Keeps empty locked slots free during automatic item placement, while allowing stack top-ups and manual placement." />
+  <Author value="apasz" />
+  <Version value="0.0.0" />
+</xml>

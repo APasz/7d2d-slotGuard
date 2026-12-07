@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
+    <FrameworkPathOverride>$(GameManagedDir)</FrameworkPathOverride>
+    <EnableFrameworkPathOverride>true</EnableFrameworkPathOverride>
+    <AssemblyName>SlotGuard</AssemblyName>
+    <RootNamespace>SlotGuard</RootNamespace>
+    <Version>0.2.1</Version>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="mod/Settings.xml" LogicalName="SlotGuard.Settings.xml" />
+    <Reference Include="netstandard" HintPath="$(GameManagedDir)/netstandard.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="LogLibrary" HintPath="$(GameManagedDir)/LogLibrary.dll" Private="false" ExternallyResolved="true" />
+    <Reference Include="0Harmony" HintPath="$(HarmonyDir)/0Harmony.dll" Private="false" ExternallyResolved="true" />
+  </ItemGroup>
+  <Target Name="ValidateGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameManagedDir)/Assembly-CSharp.dll')" Text="Assembly-CSharp.dll not found. Set GameDir to a game installation." />
+    <Error Condition="!Exists('$(HarmonyDir)/0Harmony.dll')" Text="0Harmony.dll not found. Set HarmonyDir to the runtime Harmony folder." />
+  </Target>
+  <Target Name="PackageModlet" DependsOnTargets="Build">
+    <PropertyGroup>
+      <PackageRoot>$(MSBuildProjectDirectory)/artifacts/package</PackageRoot>
+      <ModletDir>$(PackageRoot)/SlotGuard</ModletDir>
+      <PackagePath>$(MSBuildProjectDirectory)/dist/SlotGuard-$(Version).zip</PackagePath>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PackageRoot)" />
+    <MakeDir Directories="$(ModletDir);$(MSBuildProjectDirectory)/dist" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/mod/ModInfo.xml;$(MSBuildProjectDirectory)/mod/Settings.xml" DestinationFolder="$(ModletDir)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/README_PLAYER.md" DestinationFiles="$(ModletDir)/README.md" />
+    <XmlPoke XmlInputPath="$(ModletDir)/ModInfo.xml" Query="/xml/Version/@value" Value="$(Version)" />
+    <ZipDirectory SourceDirectory="$(PackageRoot)" DestinationFile="$(PackagePath)" Overwrite="true" />
+    <Message Importance="high" Text="Packaged $(PackagePath)." />
+  </Target>
+</Project>
