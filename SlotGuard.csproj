@@ -6,8 +6,11 @@
     <EnableFrameworkPathOverride>true</EnableFrameworkPathOverride>
     <AssemblyName>SlotGuard</AssemblyName>
     <RootNamespace>SlotGuard</RootNamespace>
-    <Version>0.2.1</Version>
+    <Version>1.0.0</Version>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PackageRoot>$(MSBuildProjectDirectory)/artifacts/package</PackageRoot>
+    <ModletDir>$(PackageRoot)/SlotGuard</ModletDir>
+    <PackagePath>$(MSBuildProjectDirectory)/dist/SlotGuard-$(Version).zip</PackagePath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
@@ -23,11 +26,6 @@
     <Error Condition="!Exists('$(HarmonyDir)/0Harmony.dll')" Text="0Harmony.dll not found. Set HarmonyDir to the runtime Harmony folder." />
   </Target>
   <Target Name="PackageModlet" DependsOnTargets="Build">
-    <PropertyGroup>
-      <PackageRoot>$(MSBuildProjectDirectory)/artifacts/package</PackageRoot>
-      <ModletDir>$(PackageRoot)/SlotGuard</ModletDir>
-      <PackagePath>$(MSBuildProjectDirectory)/dist/SlotGuard-$(Version).zip</PackagePath>
-    </PropertyGroup>
     <RemoveDir Directories="$(PackageRoot)" />
     <MakeDir Directories="$(ModletDir);$(MSBuildProjectDirectory)/dist" />
     <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/mod/ModInfo.xml;$(MSBuildProjectDirectory)/mod/Settings.xml" DestinationFolder="$(ModletDir)" />

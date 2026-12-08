@@ -3,6 +3,8 @@
 **/obj/
 /artifacts/
 /dist/
+__pycache__/
+/scripts/release.json
 
 # Editor and operating-system files
 .vs/

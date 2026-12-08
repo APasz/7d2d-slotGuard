@@ -1,0 +1,20 @@
+{
+  "games": [
+    {
+      "api": "Legacy14",
+      "directory": "/path/to/vanilla-1.4"
+    },
+    {
+      "api": "Legacy26",
+      "directory": "/path/to/vanilla-2.6"
+    },
+    {
+      "api": "Legacy26",
+      "directory": "/path/to/undead-legacy"
+    },
+    {
+      "api": "Modern",
+      "directory": "/path/to/vanilla-3.5"
+    }
+  ]
+}

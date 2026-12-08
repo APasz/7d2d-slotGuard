@@ -55,6 +55,9 @@ internal static class InventoryChecks
         CheckQuestSnapshotOwnership();
 #endif
         CheckSlots(methods);
+#if !GAME_MODERN
+        CheckBagInsertionSafety((Func<Bag, ItemStack, bool>)methods[(typeof(Bag), nameof(Bag.AddItem))]);
+#endif
         CheckRuntimeBindings(methods);
         CheckCapacity(methods);
     }
@@ -126,7 +129,10 @@ internal static class InventoryChecks
 #else
         Assert(insert(freshBag, incoming), "Insertion into the available slot failed.");
 #endif
-        Assert(freshSlots[0].IsEmpty() && freshSlots[1].count == 4, "Insertion filled the wrong destination.");
+        Assert(freshSlots[0].IsEmpty() && freshSlots[1].count == 4 && incoming.count == 4, "Insertion filled the wrong destination or changed the source count.");
+#if !GAME_MODERN
+        Assert(ReferenceEquals(freshSlots[1], incoming), "Insertion changed the native source-reference semantics.");
+#endif
 
         Bag fullBag = MakeBag(player, new[] { Stack(0, 0) }, new[] { true });
         incoming = Stack(100, 4);
@@ -162,6 +168,63 @@ internal static class InventoryChecks
         CheckAllocations(bag, slots[0]);
         Console.WriteLine("PASS actual insertion, top-ups, rejection, capacity, quest snapshots, modes and remote-player isolation");
     }
+
+#if !GAME_MODERN
+    private static void CheckBagInsertionSafety(Func<Bag, ItemStack, bool> insert)
+    {
+        ItemStack resident = Stack(100, 7);
+        CheckRejectedBagInsertion<ArgumentException>(insert, new[] { resident }, resident);
+        resident = Stack(100, 100);
+        CheckRejectedBagInsertion<ArgumentException>(insert, new[] { Stack(0, 0), resident }, resident);
+        resident = Stack(100, 3);
+        CheckRejectedBagInsertion<ArgumentException>(insert, new[] { Stack(100, 7), resident }, resident);
+
+        CheckRejectedBagInsertion<ArgumentOutOfRangeException>(insert, new[] { Stack(100, 7), Stack(0, 0) }, Stack(100, -3));
+        CheckRejectedBagInsertion<ArgumentOutOfRangeException>(insert, Array.Empty<ItemStack>(), Stack(100, -1));
+        CheckRejectedBagInsertion<ArgumentException>(insert, new[] { Stack(100, 7), Stack(101, -1) }, Stack(100, 3));
+        CheckRejectedBagInsertion<ArgumentException>(insert, new[] { Stack(100, 7), null! }, Stack(100, 3));
+        CheckRejectedBagInsertion<OverflowException>(insert, new[] { Stack(100, 7), Stack(0, 0) }, Stack(100, int.MaxValue));
+        CheckRejectedBagInsertion<OverflowException>(insert, new[] { Stack(100, int.MaxValue) }, Stack(100, 1));
+
+        var slots = new[] { Stack(0, 0) };
+        Bag bag = MakeBag(Blank<EntityPlayerLocal>(), slots, new[] { false });
+        ItemStack incoming = Stack(100, 3);
+        AssertThrows<ArgumentNullException>(() => SlotPolicy.AddToBag(null!, incoming, -1, bag));
+        AssertThrows<ArgumentNullException>(() => SlotPolicy.AddToBag(slots, null!, -1, bag));
+        AssertThrows<ArgumentNullException>(() => SlotPolicy.AddToBag(slots, incoming, -1, null!));
+        Assert(slots[0].IsEmpty() && incoming.count == 3, "Invalid insertion arguments changed item counts.");
+        Console.WriteLine("PASS bag insertion rejects aliases, negative counts, overflow and nulls without mutation or notifications");
+    }
+
+    private static void CheckRejectedBagInsertion<TException>(Func<Bag, ItemStack, bool> insert, ItemStack[] slots, ItemStack incoming)
+        where TException : Exception
+    {
+        ItemStack[] originalSlots = (ItemStack[])slots.Clone();
+        int?[] originalCounts = slots.Select(slot => slot?.count).ToArray();
+        int incomingCount = incoming.count;
+        Bag bag = MakeBag(Blank<EntityPlayerLocal>(), slots, new bool[slots.Length]);
+        int notifications = 0;
+        bag.OnBackpackItemsChangedInternal += () => notifications++;
+
+        AssertThrows<TException>(() => insert(bag, incoming));
+        Assert(incoming.count == incomingCount && notifications == 0, "Invalid insertion consumed items or notified a change.");
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Assert(ReferenceEquals(slots[i], originalSlots[i]) && slots[i]?.count == originalCounts[i],
+                $"Invalid insertion changed bag slot {i}.");
+        }
+    }
+
+    private static void AssertThrows<TException>(Action action) where TException : Exception
+    {
+        try
+        {
+            action();
+        }
+        catch (TException) { return; }
+        throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
+    }
+#endif
 
     private delegate bool PartialStack(ItemStack slot, ref int count, Bag bag, int index);
 #if GAME_MODERN
@@ -325,14 +388,32 @@ internal static class InventoryChecks
 
     private static void CheckAllocations(Bag bag, ItemStack slot)
     {
+        CheckAllocations(() => SlotPolicy.EmptyBagSlot(slot, bag, 0), expected: false, "slot checks");
+#if !GAME_MODERN
+        var slots = new[] { Stack(100, 98), Stack(0, 0) };
+        Bag insertionBag = MakeBag(Blank<EntityPlayerLocal>(), slots, new[] { true, true });
+        ItemStack incoming = Stack(100, 4);
+        CheckAllocations(() => SlotPolicy.AddToBag(slots, incoming, -1, insertionBag) >= 0, expected: false, "bag insertion rejections");
+        CheckAllocations(() =>
+        {
+            slots[0].count = 7;
+            incoming.count = 4;
+            return SlotPolicy.AddToBag(slots, incoming, -1, insertionBag) == 0 && slots[0].count == 11 && incoming.count == 0;
+        }, expected: true, "bag top-ups");
+#endif
+    }
+
+    private static void CheckAllocations(Func<bool> operation, bool expected, string description)
+    {
+        const int iterations = 100000;
         var allocated = (Func<long>)typeof(GC).GetMethod("GetAllocatedBytesForCurrentThread", BindingFlags.Static | BindingFlags.Public)!.CreateDelegate(typeof(Func<long>));
-        for (int i = 0; i < 10000; i++) SlotPolicy.EmptyBagSlot(slot, bag, 0);
+        for (int i = 0; i < 10000; i++) operation();
         long before = allocated();
-        int available = 0;
-        for (int i = 0; i < 100000; i++) if (SlotPolicy.EmptyBagSlot(slot, bag, 0)) available++;
+        int matching = 0;
+        for (int i = 0; i < iterations; i++) if (operation() == expected) matching++;
         long used = allocated() - before;
-        Assert(available == 0 && used == 0, $"Slot guard allocated {used} bytes in 100000 checks.");
-        Console.WriteLine("PASS 100000 slot checks allocate zero bytes");
+        Assert(matching == iterations && used == 0, $"Unexpected results or {used} allocated bytes in {iterations} {description}.");
+        Console.WriteLine($"PASS {iterations} {description} allocate zero bytes");
     }
 
     private static Bag MakeBag(EntityAlive owner, ItemStack[] slots, bool[] locks)

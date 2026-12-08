@@ -24,7 +24,7 @@ The managed test harness compiles rewritten methods from the installed assemblie
 
 The scope is an enum loaded once from `mod/Settings.xml`, embedded as the single source for the default. Settings select backpack protection, container/vehicle protection, or both. Invalid settings and unsupported method shapes fail initialisation and remove only SlotGuard's patches.
 
-Small transpilers guard native empty-slot and stacking predicates, preserving item restrictions, return values, change notifications and overflow paths. The legacy backpack insertion helper retains native stack compatibility checks and reference/count semantics. Capacity checks also exclude reserved empty slots from crafting/consumption checks, quest reward snapshots and inventory-layout restoration. A slot with zero items is treated as empty even if another mod leaves its previous item type behind.
+Small transpilers guard native empty-slot and stacking predicates, preserving item restrictions, return values, change notifications and overflow paths. The legacy backpack insertion helper retains native stack compatibility checks and reference/count semantics for valid input. It rejects incoming stacks already held in the bag, negative counts and null arguments or slots before mutation, and checks count addition for overflow before writing either stack. Invalid input throws without issuing a backpack change notification. Capacity checks also exclude reserved empty slots from crafting/consumption checks, quest reward snapshots and inventory-layout restoration. A slot with zero items is treated as empty even if another mod leaves its previous item type behind.
 
 `InventoryAdapter` detects the installed API shape at startup. It binds lock arrays, packed locks, storage grids, moved fields and field/property changes to cached typed delegates. Game enum values are resolved by name; they are never baked into the DLL. Stacking guards preserve the discovered native signature, including `ref` and `out` parameters. Error logging also binds the runtime's overload once. Version-specific game types appear only in startup discovery, so the assembly can load on versions without those types. Capacity and inventory-layout guards identify the source inventory from the native instructions, so shared empty stack references cannot cause backpack locks to suppress hotbar space. Quest snapshot guards identify the backpack by its owner rather than call order.
 
@@ -32,7 +32,7 @@ Ownership and lock readers bind once to typed delegates. Gameplay guards perform
 
 Backpack protection applies only to local player entities. Dedicated servers skip initialisation. Container and vehicle transfers retain the game's own authority and synchronisation; SlotGuard adds no network messages, persistent state or save format changes. Each client chooses its own scope. Unmodded clients and independent mods can still fill shared containers according to their own behaviour.
 
-The mod does not patch direct slot setters or network update handlers. Mods that bypass automatic placement, or replace the same inventory methods, may need compatibility work. The test harness validates the supplied method shapes; unsupported changes are rejected rather than guessed.
+The mod does not patch direct slot setters or network update handlers. Mods that bypass automatic placement, or replace the same inventory methods, may need compatibility work. On legacy versions, backpack insertion replaces the call to `ItemStack.AddToItemStackArray`, so other mods' patches on that helper do not run for bag insertion; native `ItemStack.CanStackWith` is still called. The test harness validates the supplied method shapes; unsupported changes are rejected rather than guessed.
 
 ## Build and test
 
@@ -62,6 +62,39 @@ The harness checks installed method shapes and emitted IL, every production type
 ## Distribution
 
 Packaging stages four files under `artifacts/package/SlotGuard/`: `SlotGuard.dll`, `ModInfo.xml`, `Settings.xml` and `README_PLAYER.md` renamed to `README.md`. It writes `dist/SlotGuard-<version>.zip`, taking the version from `SlotGuard.csproj`. Staging is rebuilt on each packaging run. Game assemblies, Harmony, development documentation and test files are excluded.
+
+### GitHub releases
+
+`SlotGuard.csproj` is the only version source. Change its `Version` for each release; packaging replaces the `0.0.0` placeholder in the copied `ModInfo.xml`. The assembly, packaged metadata, archive name and Git tag all use that version.
+
+The local release command requires Python 3.10+, the build prerequisites above, Git and the [GitHub CLI](https://cli.github.com/). Authenticate once with `gh auth login`. Copy `scripts/release.example.json` to `scripts/release.json` and set each game directory:
+
+```json
+{
+  "games": [
+    { "api": "Legacy14", "directory": "/path/to/vanilla-1.4" },
+    { "api": "Legacy26", "directory": "/path/to/vanilla-2.6" },
+    { "api": "Legacy26", "directory": "/path/to/undead-legacy" },
+    { "api": "Modern", "directory": "/path/to/vanilla-3.5" }
+  ]
+}
+```
+
+`release.json` is ignored by Git so machine-specific paths stay local. Paths may be absolute, start with `~`, or be relative to the config file. The list must contain at least one installation. Use the matching API from the compatibility table; vanilla 2.6 and Undead Legacy both use `Legacy26`. The first installation supplies production build references; every listed installation runs managed checks against that same DLL. Each installation uses the Harmony path resolved by `Directory.Build.props`.
+
+Commit the release changes, then run:
+
+```sh
+python3 scripts/release.py
+```
+
+This builds the production DLL, builds and runs the managed checks, packages and verifies the archive, creates an annotated `v<version>` tag on the current commit, pushes that tag to `origin`, and publishes a GitHub release with the ZIP and generated release notes. Publishing requires a clean working tree, including untracked files. Existing tags must point to the current commit; existing releases are not overwritten. A tag left behind by a failed upload can be reused by rerunning the command on the same commit.
+
+Use `--config /path/to/release.json` to select another config file, or repeat `--game API DIRECTORY` to replace the config's game list for one run. These options are mutually exclusive.
+
+Add `--prepare-only` to build, run checks and create the ZIP without requiring a clean working tree or contacting GitHub. It creates no tags or releases. Managed checks do not replace the in-game validation below.
+
+Release command tests run with `python3 -m unittest discover -s tests -p 'test_*.py'`.
 
 ## Manual validation
 

@@ -114,10 +114,25 @@ internal static class SlotPolicy
 
     internal static int AddToBag(ItemStack[] slots, ItemStack stack, int maxItemCount, Bag bag)
     {
+        if (slots == null) throw new ArgumentNullException(nameof(slots));
+        if (stack == null) throw new ArgumentNullException(nameof(stack));
+        if (bag == null) throw new ArgumentNullException(nameof(bag));
+        int incomingCount = Adapter.StackCount(stack);
+        if (incomingCount < 0) throw new ArgumentOutOfRangeException(nameof(stack), incomingCount, "Incoming item count cannot be negative.");
+
+        // Validate every slot before a merge can clear a source held elsewhere in the bag.
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ItemStack slot = slots[i] ?? throw new ArgumentException($"Bag slot {i} is null.", nameof(slots));
+            if (ReferenceEquals(slot, stack)) throw new ArgumentException("Incoming stack is already in the bag.", nameof(stack));
+            if (Adapter.StackCount(slot) < 0) throw new ArgumentException($"Bag slot {i} has a negative item count.", nameof(slots));
+        }
+
         for (int i = 0; i < slots.Length; i++)
         {
             if (!CanUseBagSlot(slots[i], bag, i) || !slots[i].CanStackWith(stack, false)) continue;
-            Adapter.SetStackCount(slots[i], Adapter.StackCount(slots[i]) + Adapter.StackCount(stack));
+            int combinedCount = checked(Adapter.StackCount(slots[i]) + incomingCount);
+            Adapter.SetStackCount(slots[i], combinedCount);
             Adapter.SetStackCount(stack, 0);
             return i;
         }
