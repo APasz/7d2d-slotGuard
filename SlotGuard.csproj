@@ -7,6 +7,7 @@
     <AssemblyName>SlotGuard</AssemblyName>
     <RootNamespace>SlotGuard</RootNamespace>
     <Version>1.0.0</Version>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <PackageRoot>$(MSBuildProjectDirectory)/artifacts/package</PackageRoot>
     <ModletDir>$(PackageRoot)/SlotGuard</ModletDir>
@@ -28,7 +29,7 @@
   <Target Name="PackageModlet" DependsOnTargets="Build">
     <RemoveDir Directories="$(PackageRoot)" />
     <MakeDir Directories="$(ModletDir);$(MSBuildProjectDirectory)/dist" />
-    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/mod/ModInfo.xml;$(MSBuildProjectDirectory)/mod/Settings.xml" DestinationFolder="$(ModletDir)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/mod/ModInfo.xml;$(MSBuildProjectDirectory)/mod/Settings.xml;$(MSBuildProjectDirectory)/LICENSE" DestinationFolder="$(ModletDir)" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)/README_PLAYER.md" DestinationFiles="$(ModletDir)/README.md" />
     <XmlPoke XmlInputPath="$(ModletDir)/ModInfo.xml" Query="/xml/Version/@value" Value="$(Version)" />
     <ZipDirectory SourceDirectory="$(PackageRoot)" DestinationFile="$(PackagePath)" Overwrite="true" />

@@ -2,6 +2,10 @@
 
 Reserve empty locked slots in **7 Days to Die**, including **Undead Legacy**.
 
+## Compatibility
+
+Supports v1.4+ (prior versions may work but are untested), and Undead Legacy.
+
 ## Behaviour
 
 - Automatically collected or transferred items skip empty locked slots.
@@ -29,7 +33,7 @@ Values are case-sensitive. Missing settings use the default; invalid settings st
 
 ## Install or update
 
-Use the same `SlotGuard-<version>.zip` for vanilla **1.4**, vanilla **2.6**, **Undead Legacy 2.7 on game 2.6**, and vanilla **3.5**. SlotGuard detects the game version automatically.
+SlotGuard detects the game version automatically.
 
 1. Exit the game.
 2. Extract the archive's `SlotGuard` folder into your game's `Mods` folder. The DLL, `ModInfo.xml`, `Settings.xml` and this guide belong directly inside `Mods/SlotGuard/`.
@@ -39,3 +43,11 @@ Use the same `SlotGuard-<version>.zip` for vanilla **1.4**, vanilla **2.6**, **U
 Back up your `Settings.xml` before updating if you changed it. To uninstall, exit the game and remove `Mods/SlotGuard/`.
 
 Each player wanting the behaviour installs SlotGuard locally and chooses their own scope. It is not required on a dedicated server. Shared storage still uses the game's normal synchronisation; other clients or mods may place items differently. Mods that bypass normal automatic placement may require a compatibility patch.
+
+## License
+
+Licensed under [GNU GPL v3.0 only](LICENSE) (`GPL-3.0-only`). Game and third-party assemblies/assets are not bundled.
+
+## Support
+
+Support development on [Ko-fi](https://ko-fi.com/apasz).

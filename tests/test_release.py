@@ -116,6 +116,18 @@ class PackageTests(unittest.TestCase):
                             release.verify_package(package, "1.0.0", b"tested DLL", "SlotGuard.dll")
 
 
+class PrepareTests(unittest.TestCase):
+    def test_description_failure_prevents_building(self) -> None:
+        games = [release.GameInstallation(release.GameApi.MODERN, Path("/game"))]
+        with (
+            patch.object(release, "generate_descriptions", side_effect=ValueError("Invalid description")),
+            patch.object(release, "build") as build,
+            self.assertRaisesRegex(ValueError, "Invalid description"),
+        ):
+            release.prepare(games, "1.0.0")
+        build.assert_not_called()
+
+
 class TagTests(unittest.TestCase):
     def test_remote_annotated_tag_uses_peeled_commit(self) -> None:
         with patch.object(release, "run", return_value="tag-object\trefs/tags/v1.0.0\ncommit\trefs/tags/v1.0.0^{}"):

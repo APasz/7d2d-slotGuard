@@ -19,6 +19,42 @@ PROJECT = ROOT / "SlotGuard.csproj"
 TEST_PROJECT = ROOT / "tests/SlotGuard.Tests.csproj"
 CONFIGURATION = "Release"
 DEFAULT_CONFIG = Path(__file__).with_name("release.json")
+DESCRIPTION_FILTER = Path(__file__).with_name("descriptions.lua")
+
+
+def github_repository_url(remote: str) -> str:
+    match = re.fullmatch(
+        r"(?:https?://github\.com/|ssh://git@github\.com/|git@github\.com:)"
+        r"([\w.-]+/[\w.-]+?)(?:\.git)?/?",
+        remote,
+        flags=re.ASCII,
+    )
+    if match is None:
+        raise ValueError(f"Expected a GitHub origin URL for description links, got {remote!r}.")
+    return f"https://github.com/{match[1]}"
+
+
+def generate_descriptions() -> None:
+    """Render the player guide for each mod site before replacing either output."""
+    source = ROOT / "README_PLAYER.md"
+    if not source.read_text(encoding="utf-8").strip():
+        raise ValueError(f"The player guide is empty: {source}")
+    repository = github_repository_url(run("git", "remote", "get-url", "origin", capture=True))
+    descriptions: list[tuple[Path, str]] = []
+    for filename, writer in (("desc.nexus.txt", "bbcode"), ("desc.7dtd.txt", "gfm")):
+        try:
+            contents = run(
+                "pandoc", str(source), "--from=gfm", f"--to={writer}", "--wrap=none",
+                "--fail-if-warnings", f"--lua-filter={DESCRIPTION_FILTER}",
+                f"--metadata=repository-url:{repository}", capture=True,
+            )
+        except FileNotFoundError as error:
+            raise ValueError("Description generation requires Pandoc 3.8.3+ on PATH.") from error
+        if not contents:
+            raise ValueError(f"Pandoc produced an empty description for {filename}.")
+        descriptions.append((ROOT / filename, contents + "\n"))
+    for destination, contents in descriptions:
+        destination.write_text(contents, encoding="utf-8")
 
 
 class GameApi(Enum):
@@ -120,6 +156,7 @@ def verify_package(package: Path, version: str, assembly: bytes, assembly_name: 
 
 
 def prepare(games: list[GameInstallation], version: str) -> Path:
+    generate_descriptions()
     build(PROJECT, games[0])
     assembly_path = Path(property_value("TargetPath", PROJECT, games[0]))
     assembly = assembly_path.read_bytes()

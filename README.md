@@ -6,7 +6,9 @@ See the [player guide](README_PLAYER.md) for installation and settings.
 
 ## Compatibility
 
-One DLL and one archive support the following versions. The same binary passed managed checks against these installations:
+Supports v1.4+ (prior versions may work but are untested), and Undead Legacy.
+
+The same binary passed managed checks against these installations:
 
 | Runtime API | Game | Runtime Harmony |
 | --- | --- | --- |
@@ -61,13 +63,13 @@ The harness checks installed method shapes and emitted IL, every production type
 
 ## Distribution
 
-Packaging stages four files under `artifacts/package/SlotGuard/`: `SlotGuard.dll`, `ModInfo.xml`, `Settings.xml` and `README_PLAYER.md` renamed to `README.md`. It writes `dist/SlotGuard-<version>.zip`, taking the version from `SlotGuard.csproj`. Staging is rebuilt on each packaging run. Game assemblies, Harmony, development documentation and test files are excluded.
+Packaging stages five files under `artifacts/package/SlotGuard/`: `SlotGuard.dll`, `ModInfo.xml`, `Settings.xml`, `LICENSE` and `README_PLAYER.md` renamed to `README.md`. It writes `dist/SlotGuard-<version>.zip`, taking the version from `SlotGuard.csproj`. Staging is rebuilt on each packaging run. Game assemblies, Harmony, development documentation and test files are excluded.
 
 ### GitHub releases
 
 `SlotGuard.csproj` is the only version source. Change its `Version` for each release; packaging replaces the `0.0.0` placeholder in the copied `ModInfo.xml`. The assembly, packaged metadata, archive name and Git tag all use that version.
 
-The local release command requires Python 3.10+, the build prerequisites above, Git and the [GitHub CLI](https://cli.github.com/). Authenticate once with `gh auth login`. Copy `scripts/release.example.json` to `scripts/release.json` and set each game directory:
+The local release command requires Python 3.10+, [Pandoc 3.8.3+](https://pandoc.org/installing.html), the build prerequisites above, Git and the [GitHub CLI](https://cli.github.com/). Authenticate once with `gh auth login`. Copy `scripts/release.example.json` to `scripts/release.json` and set each game directory:
 
 ```json
 {
@@ -94,6 +96,8 @@ Use `--config /path/to/release.json` to select another config file, or repeat `-
 
 Add `--prepare-only` to build, run checks and create the ZIP without requiring a clean working tree or contacting GitHub. It creates no tags or releases. Managed checks do not replace the in-game validation below.
 
+Both release modes regenerate `desc.nexus.txt` (Nexus Mods BBCode) and `desc.7dtd.txt` (7daystodiemods.com Markdown) beside this README from `README_PLAYER.md`. Paste each file into the site's source editor. Tables become lists on Nexus; local documentation and image links point to the GitHub origin's default branch. These generated descriptions are ignored by Git and excluded from the mod ZIP. Preparation reads the local Git origin but does not contact either mod site.
+
 Release command tests run with `python3 -m unittest discover -s tests -p 'test_*.py'`.
 
 ## Manual validation
@@ -106,3 +110,7 @@ Look for `[SlotGuard] Enabled` in the game log. In a disposable world:
 4. Select each scope, restart and confirm only the chosen inventory categories are protected.
 5. Test crafting by-products, final consumable use, quest reward capacity and recovery of a dropped inventory.
 6. Test a listen-server host, modded and unmodded clients, reconnects, shared storage and a dedicated server. Confirm counts agree on both clients and the server, remote backpacks retain their owner's behaviour, and the dedicated server logs that patches were skipped.
+
+## License
+
+Licensed under [GNU GPL v3.0 only](LICENSE) (`GPL-3.0-only`). Game and third-party assemblies/assets are not bundled.

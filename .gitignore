@@ -5,6 +5,8 @@
 /dist/
 __pycache__/
 /scripts/release.json
+/desc.nexus.txt
+/desc.7dtd.txt
 
 # Editor and operating-system files
 .vs/
