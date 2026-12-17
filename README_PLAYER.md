@@ -48,6 +48,12 @@ Each player wanting the behaviour installs SlotGuard locally and chooses their o
 
 Licensed under [GNU GPL v3.0 only](LICENSE) (`GPL-3.0-only`). Game and third-party assemblies/assets are not bundled.
 
+## Links
+
+- [GitHub](https://github.com/APasz/7d2d-slotGuard)
+- [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14547)
+- [7daystodiemods.com](https://7daystodiemods.com/mods/slotguard)
+
 ## Support
 
 Support development on [Ko-fi](https://ko-fi.com/apasz).

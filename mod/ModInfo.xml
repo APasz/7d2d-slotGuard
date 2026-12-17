@@ -5,4 +5,5 @@
   <Description value="Keeps empty locked slots free during automatic item placement, while allowing stack top-ups and manual placement." />
   <Author value="apasz" />
   <Version value="0.0.0" />
+  <Website value="https://github.com/APasz/7d2d-slotGuard" />
 </xml>

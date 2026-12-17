@@ -4,6 +4,8 @@ Keep empty locked slots free during automatic item placement in **7 Days to Die*
 
 See the [player guide](README_PLAYER.md) for installation and settings.
 
+Downloads: [Nexus Mods](https://www.nexusmods.com/7daystodie/mods/14547) · [7daystodiemods.com](https://7daystodiemods.com/mods/slotguard) | Source: [GitHub](https://github.com/APasz/7d2d-slotGuard)
+
 ## Compatibility
 
 Supports v1.4+ (prior versions may work but are untested), and Undead Legacy.
